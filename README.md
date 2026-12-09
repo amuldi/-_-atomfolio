@@ -7,13 +7,14 @@
 투자 CSV, 직접 입력한 보유 종목, 실시간 시세, 실시간 시장 뉴스, 투자 시뮬레이션을<br>
 가운데 포트폴리오에서 뻗어 나가는 원자 그림 하나로 묶어 보여주는 웹 투자 데이터 대시보드입니다.
 
+[![Live](https://img.shields.io/badge/Live-atomfolio.vercel.app-111111?logo=vercel&logoColor=fff)](https://atomfolio.vercel.app)
 ![Tests](https://img.shields.io/badge/tests-240%20passing-2F7A55)
 ![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=111)
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=fff)
 ![Three.js](https://img.shields.io/badge/Three.js-0.168-000000?logo=three.js&logoColor=fff)
 ![Postgres](https://img.shields.io/badge/Postgres-Neon-4169E1?logo=postgresql&logoColor=fff)
 
-[예시 데이터](samples/demo/) · [실행 방법](#실행-방법) · [API 요약](#api-요약)
+**[배포 사이트](https://atomfolio.vercel.app)** · [예시 데이터](samples/demo/) · [실행 방법](#실행-방법) · [API 요약](#api-요약)
 
 <img src="docs/assets/atomfolio-current-atomview.jpg" alt="AtomFolio 메인 원자 화면" width="100%" />
 
@@ -31,23 +32,29 @@
 
 ## 목차
 
-1. [사용 기술](#사용-기술)
-2. [개발 목적](#개발-목적)
-3. [실행 화면](#실행-화면)
-4. [주요 기능](#주요-기능)
-5. [오픈소스와 데이터 출처](#오픈소스와-데이터-출처)
-6. [계산식](#계산식)
-7. [설정 정책](#설정-정책)
-8. [아키텍처](#아키텍처)
-9. [데이터 흐름](#데이터-흐름)
-10. [파일 구조](#파일-구조)
-11. [주요 개선 및 품질 포인트](#주요-개선-및-품질-포인트)
-12. [구현하면서 어려웠던 부분](#구현하면서-어려웠던-부분)
-13. [실행 방법](#실행-방법)
-14. [환경 변수와 배포](#환경-변수와-배포)
-15. [API 요약](#api-요약)
-16. [검증](#검증)
-17. [주의사항](#주의사항)
+1. [배포와 저장소](#배포와-저장소)
+2. [사용 기술](#사용-기술)
+3. [개발 목적](#개발-목적)
+4. [실행 화면](#실행-화면)
+5. [주요 기능](#주요-기능)
+6. [오픈소스와 데이터 출처](#오픈소스와-데이터-출처)
+7. [계산식](#계산식)
+8. [설정 정책](#설정-정책)
+9. [아키텍처](#아키텍처)
+10. [데이터 흐름](#데이터-흐름)
+11. [파일 구조](#파일-구조)
+12. [주요 개선 및 품질 포인트](#주요-개선-및-품질-포인트)
+13. [구현하면서 어려웠던 부분](#구현하면서-어려웠던-부분)
+14. [실행 방법](#실행-방법)
+15. [환경 변수와 배포](#환경-변수와-배포)
+16. [API 요약](#api-요약)
+17. [검증](#검증)
+18. [주의사항](#주의사항)
+
+## 배포와 저장소
+
+- 배포 주소: [https://atomfolio.vercel.app](https://atomfolio.vercel.app)
+- GitHub 저장소: [https://github.com/amuldi/-_-atomfolio](https://github.com/amuldi/-_-atomfolio)
 
 ## 사용 기술
 
@@ -786,6 +793,8 @@ http://localhost:5173
 ```
 
 `.env.local`이 `vercel env pull`로 받은 파일이면 운영 DB 대신 로컬 `data/portfolio-store.json`을 사용합니다. 의도적으로 원격 DB에 연결하려면 `ATOMFOLIO_DEV_USE_REMOTE_DB=true npm run dev`로 실행합니다.
+
+`localhost`는 개발용 주소이며, 실제 배포 사이트는 [https://atomfolio.vercel.app](https://atomfolio.vercel.app)입니다.
 
 ### 빌드 및 프로덕션 미리보기
 
