@@ -1,0 +1,45 @@
+{
+  "name": "atomfolio-plus",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node server/dev.mjs",
+    "dev:client": "vite",
+    "dev:server": "node server/index.mjs",
+    "db:migrate": "node scripts/migrate-db.mjs",
+    "data:gurus": "node scripts/fetch-guru-portfolios.mjs",
+    "data:nps-kr": "node scripts/fetch-nps-korea.mjs",
+    "data:dart-corps": "node scripts/fetch-dart-corps.mjs",
+    "data:guru-photos": "node scripts/fetch-guru-photos.mjs",
+    "test": "node --test",
+    "lint": "eslint .",
+    "knip": "knip",
+    "format": "prettier --write",
+    "build": "vite build",
+    "preview": "node server/index.mjs --static"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.15.0",
+    "@clerk/clerk-react": "^5.61.9",
+    "@neondatabase/serverless": "^1.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.168.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@vitejs/plugin-react": "^4.3.1",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.9.0",
+    "knip": "^6.32.1",
+    "prettier": "^3.9.6",
+    "vite": "^5.4.8"
+  }
+}

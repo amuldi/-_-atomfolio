@@ -1,0 +1,253 @@
+{
+  "totals": {
+    "holdingsCount": 3,
+    "evaluatedPositionsCount": 3,
+    "totalMarketValue": 3974400,
+    "totalBuyAmount": 3884000,
+    "totalProfitAmount": 90400,
+    "totalReturnRate": 2.3274974253347067,
+    "valueSource": "marketValue",
+    "baseCurrency": "KRW"
+  },
+  "positions": [
+    {
+      "id": "005930",
+      "label": "삼성전자",
+      "code": "005930",
+      "buyAmount": 700000,
+      "marketValue": 760000,
+      "profitAmount": 60000,
+      "currency": "KRW",
+      "nativeCurrency": "KRW",
+      "purchaseCurrency": "KRW",
+      "nativeBuyAmount": 700000,
+      "nativeMarketValue": 760000,
+      "nativeProfitAmount": 60000,
+      "returnRate": 8.571428571428571,
+      "weight": 0.19122383252818034,
+      "weightPercent": 19.122383252818036,
+      "assetClass": "주식",
+      "region": "한국",
+      "sector": "반도체",
+      "bucket": "stock"
+    },
+    {
+      "id": "SCHD",
+      "label": "SCHD",
+      "code": "SCHD",
+      "buyAmount": 2184000,
+      "marketValue": 2129400,
+      "profitAmount": -54600,
+      "currency": "KRW",
+      "nativeCurrency": "USD",
+      "purchaseCurrency": "USD",
+      "nativeBuyAmount": 1600,
+      "nativeMarketValue": 1560,
+      "nativeProfitAmount": -40,
+      "returnRate": -2.5,
+      "weight": 0.5357789855072463,
+      "weightPercent": 53.57789855072463,
+      "assetClass": "ETF",
+      "region": "미국",
+      "sector": "배당",
+      "bucket": "dividend"
+    },
+    {
+      "id": "360750",
+      "label": "TIGER 미국S&P500",
+      "code": "360750",
+      "buyAmount": 1000000,
+      "marketValue": 1085000,
+      "profitAmount": 85000,
+      "currency": "KRW",
+      "nativeCurrency": "KRW",
+      "purchaseCurrency": "KRW",
+      "nativeBuyAmount": 1000000,
+      "nativeMarketValue": 1085000,
+      "nativeProfitAmount": 85000,
+      "returnRate": 8.5,
+      "weight": 0.2729971819645733,
+      "weightPercent": 27.299718196457327,
+      "assetClass": "ETF",
+      "region": "미국",
+      "sector": "광범위 시장",
+      "bucket": "stock"
+    }
+  ],
+  "profitFlow": [
+    {
+      "periodKey": "2026-01",
+      "startDate": "2026-01-02",
+      "endDate": "2026-01-02",
+      "profitAmount": 10000,
+      "returnRate": null,
+      "marketValue": null,
+      "buyAmount": null,
+      "entriesCount": 2,
+      "holdings": []
+    },
+    {
+      "periodKey": "2026-02",
+      "startDate": "2026-02-05",
+      "endDate": "2026-02-05",
+      "profitAmount": 40000,
+      "returnRate": null,
+      "marketValue": null,
+      "buyAmount": null,
+      "entriesCount": 1,
+      "holdings": []
+    }
+  ],
+  "concentration": {
+    "topHoldings": [
+      {
+        "id": "SCHD",
+        "label": "SCHD",
+        "code": "SCHD",
+        "weight": 0.5357789855072463,
+        "weightPercent": 53.57789855072463,
+        "value": 2129400,
+        "returnRate": -2.5
+      },
+      {
+        "id": "360750",
+        "label": "TIGER 미국S&P500",
+        "code": "360750",
+        "weight": 0.2729971819645733,
+        "weightPercent": 27.299718196457327,
+        "value": 1085000,
+        "returnRate": 8.5
+      },
+      {
+        "id": "005930",
+        "label": "삼성전자",
+        "code": "005930",
+        "weight": 0.19122383252818034,
+        "weightPercent": 19.122383252818036,
+        "value": 760000,
+        "returnRate": 8.571428571428571
+      }
+    ],
+    "topWeight": 0.5357789855072463,
+    "topWeightPercent": 53.57789855072463,
+    "topNWeight": 1,
+    "topNWeightPercent": 100,
+    "hhi": 0.398153136798538,
+    "hhiPercent": 39.815313679853794,
+    "effectiveHoldings": 2.511596437593788,
+    "concentrationLevel": "high"
+  },
+  "assetClassWeights": [
+    {
+      "label": "ETF",
+      "weight": 0.8087761674718197,
+      "weightPercent": 80.87761674718197,
+      "value": 3214400,
+      "count": 2,
+      "profitAmount": 30400,
+      "returnRate": 1.2129790940766554
+    },
+    {
+      "label": "주식",
+      "weight": 0.19122383252818034,
+      "weightPercent": 19.122383252818036,
+      "value": 760000,
+      "count": 1,
+      "profitAmount": 60000,
+      "returnRate": 8.571428571428571
+    }
+  ],
+  "regionWeights": [
+    {
+      "label": "미국",
+      "weight": 0.8087761674718197,
+      "weightPercent": 80.87761674718197,
+      "value": 3214400,
+      "count": 2,
+      "profitAmount": 30400,
+      "returnRate": 1.2129790940766554
+    },
+    {
+      "label": "한국",
+      "weight": 0.19122383252818034,
+      "weightPercent": 19.122383252818036,
+      "value": 760000,
+      "count": 1,
+      "profitAmount": 60000,
+      "returnRate": 8.571428571428571
+    }
+  ],
+  "rebalanceGaps": {
+    "assetClass": [
+      {
+        "label": "ETF",
+        "currentWeight": 0.8087761674718197,
+        "currentWeightPercent": 80.87761674718197,
+        "targetWeight": 0.5,
+        "targetWeightPercent": 50,
+        "gapWeight": -0.3087761674718197,
+        "gapWeightPercent": -30.877616747181968,
+        "tradeValue": -1227200.0000000002
+      },
+      {
+        "label": "주식",
+        "currentWeight": 0.19122383252818034,
+        "currentWeightPercent": 19.122383252818036,
+        "targetWeight": 0.5,
+        "targetWeightPercent": 50,
+        "gapWeight": 0.3087761674718197,
+        "gapWeightPercent": 30.877616747181968,
+        "tradeValue": 1227200.0000000002
+      }
+    ],
+    "region": [
+      {
+        "label": "미국",
+        "currentWeight": 0.8087761674718197,
+        "currentWeightPercent": 80.87761674718197,
+        "targetWeight": 0.5,
+        "targetWeightPercent": 50,
+        "gapWeight": -0.3087761674718197,
+        "gapWeightPercent": -30.877616747181968,
+        "tradeValue": -1227200.0000000002
+      },
+      {
+        "label": "한국",
+        "currentWeight": 0.19122383252818034,
+        "currentWeightPercent": 19.122383252818036,
+        "targetWeight": 0.5,
+        "targetWeightPercent": 50,
+        "gapWeight": 0.3087761674718197,
+        "gapWeightPercent": 30.877616747181968,
+        "tradeValue": 1227200.0000000002
+      }
+    ],
+    "bucket": [
+      {
+        "label": "dividend",
+        "currentWeight": 0.5357789855072463,
+        "currentWeightPercent": 53.57789855072463,
+        "targetWeight": 0.5,
+        "targetWeightPercent": 50,
+        "gapWeight": -0.03577898550724634,
+        "gapWeightPercent": -3.577898550724634,
+        "tradeValue": -142199.99999999985
+      },
+      {
+        "label": "stock",
+        "currentWeight": 0.46422101449275366,
+        "currentWeightPercent": 46.42210144927537,
+        "targetWeight": 0.5,
+        "targetWeightPercent": 50,
+        "gapWeight": 0.03577898550724634,
+        "gapWeightPercent": 3.577898550724634,
+        "tradeValue": 142199.99999999985
+      }
+    ]
+  },
+  "metadata": {
+    "period": "month",
+    "topN": 3,
+    "timelineCount": 3
+  }
+}
