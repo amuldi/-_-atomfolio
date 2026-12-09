@@ -56,6 +56,7 @@ import {
 } from './lib/liveMarketData.js';
 import {
   createServerPortfolio,
+  createDesktopDeviceToken,
   deleteServerPortfolio,
   claimGuestWorkspace,
   fetchWorkspaceSession,
@@ -63,6 +64,7 @@ import {
   isGuestPortfolioWorkspaceId,
   listServerPortfolios,
   readStoredOption,
+  revokeDesktopDeviceTokens,
   setPortfolioWorkspaceId,
   saveServerImportHistory,
 } from './utils/storage.js';
@@ -2329,11 +2331,16 @@ export default function App() {
   const targetTiltRef = useRef({ x: 0, y: 0 });
   const currentTiltRef = useRef({ x: 0, y: 0 });
   const materializeWrapperRef = useRef(null);
+  const isSwitchingPortfolioRef = useRef(false);
   const guruStageActiveRef = useRef(false);
-  // Drive --materialize directly on the DOM wrapper so dissolve/materialize runs at 60fps
-  // without re-rendering the root App tree on every animation frame.
-  const handleAtomTransitionScale = useCallback((nextScale) => {
-    materializeWrapperRef.current?.style.setProperty('--materialize', String(nextScale));
+  // Drive --materialize & --materialize-opacity directly on the DOM wrapper so
+  // dissolve/materialize runs on the GPU compositor at 60fps without re-rendering App.
+  const handleAtomTransitionScale = useCallback((nextScale, nextOpacity = 1, nextPhase = 'idle') => {
+    const el = materializeWrapperRef.current;
+    if (!el) return;
+    el.style.setProperty('--materialize', nextScale.toFixed(4));
+    el.style.setProperty('--materialize-opacity', nextOpacity.toFixed(4));
+    el.classList.toggle('is-transitioning', nextPhase !== 'idle' || nextOpacity < 0.999);
   }, []);
   const {
     phase: atomTransitionPhase,
@@ -2380,28 +2387,43 @@ export default function App() {
   // jarring, not as a deliberate transition.
   const switchToPortfolio = useCallback(
     async (entryId) => {
-      if (!entryId || entryId === activePortfolioId || atomTransitionPhase !== 'idle') {
+      if (
+        !entryId ||
+        entryId === activePortfolioId ||
+        atomTransitionPhase !== 'idle' ||
+        isSwitchingPortfolioRef.current
+      ) {
         return;
       }
-      // Compute the target portfolio's layout now, in parallel with the dissolve that's about to
-      // play, instead of leaving it for the swap-effect to compute at the dissolve->materialize
-      // handoff (previously the one moment this synchronous work could actually land as a felt
-      // hitch — right as the atom needs to start growing back in). ~420ms of dissolve is plenty
-      // of headroom for a layout pass over any realistic holdings count.
-      const targetEntry = portfolioEntriesRef.current.find((entry) => entry.id === entryId);
-      precomputedAtomLayoutRef.current = {
-        entryId,
-        atoms: generateAtomLayout(targetEntry?.items ?? [], {
-          resolveLabel: resolveAtomStockDisplayName,
-          weightFor: atomWeightFor,
-          sizeFor: atomSharesFor,
-          returnFor: atomReturnFor,
-          issueFor: atomIssueFor,
-        }).map(createAtomState),
-      };
-      await dissolveAtom();
-      setActivePortfolioId(entryId);
-      await materializeAtom();
+      isSwitchingPortfolioRef.current = true;
+      try {
+        // Compute the target portfolio's layout now, in parallel with the dissolve that's about to
+        // play, instead of leaving it for the swap-effect to compute at the handoff.
+        const targetEntry = portfolioEntriesRef.current.find((entry) => entry.id === entryId);
+        precomputedAtomLayoutRef.current = {
+          entryId,
+          atoms: generateAtomLayout(targetEntry?.items ?? [], {
+            resolveLabel: resolveAtomStockDisplayName,
+            weightFor: atomWeightFor,
+            sizeFor: atomSharesFor,
+            returnFor: atomReturnFor,
+            issueFor: atomIssueFor,
+          }).map(createAtomState),
+        };
+        // Clear residual drag inertia so the transition spin is clean and unidirectional.
+        rotationRef.current.spinVelocity = 0;
+        await dissolveAtom();
+        setActivePortfolioId(entryId);
+        // Wait two frames while the atom is invisible (opacity: 0) so React finishes mounting the
+        // new SVG nodes and updating atomsRef before materialize starts its timer — eliminates the
+        // midpoint hitch and any 1-frame flash of the outgoing portfolio.
+        await new Promise((resolve) =>
+          window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+        );
+        await materializeAtom();
+      } finally {
+        isSwitchingPortfolioRef.current = false;
+      }
     },
     [activePortfolioId, atomTransitionPhase, dissolveAtom, materializeAtom],
   );
@@ -2515,6 +2537,15 @@ export default function App() {
   const [workspaceSession, setWorkspaceSession] = useState(null);
   const [workspaceClaimStatus, setWorkspaceClaimStatus] = useState('idle');
   const [workspaceClaimError, setWorkspaceClaimError] = useState('');
+  // Desktop connection code (server/deviceTokens.mjs) — 'idle' | 'pending' | 'revealed' | 'failed'.
+  // The raw token only ever exists in deviceTokenValue right after a successful generate call;
+  // nothing re-fetches it later (the server only ever stores its hash), so navigating away or
+  // regenerating is the only way it leaves this state.
+  const [deviceTokenStatus, setDeviceTokenStatus] = useState('idle');
+  const [deviceTokenValue, setDeviceTokenValue] = useState('');
+  const [deviceTokenError, setDeviceTokenError] = useState('');
+  const [deviceTokenCopyStatus, setDeviceTokenCopyStatus] = useState('idle');
+  const deviceTokenCopyResetTimerRef = useRef(null);
 
   portfolioEntriesRef.current = portfolioEntries;
 
@@ -2957,6 +2988,7 @@ export default function App() {
     const autoRotateX = new THREE.Quaternion();
     const spinQuaternion = new THREE.Quaternion();
     const transitionSpinY = new THREE.Quaternion();
+    const transitionSpinX = new THREE.Quaternion();
     const yAxis = new THREE.Vector3(0, 1, 0);
     const xAxis = new THREE.Vector3(1, 0, 0);
 
@@ -3024,14 +3056,16 @@ export default function App() {
       // this frame's velocity rather than last frame's.
       advanceAtomTransition(now);
 
-      // Dissolve/materialize's own spin — added on top of (not multiplied into) idle rotation
-      // above, and applies regardless of the drag/reduced-motion gating on that idle rotation:
-      // this is a transition playing out on its own timeline, not ambient drift.
-      // useAtomTransition itself zeroes this out under prefers-reduced-motion, so there's no
-      // separate guard needed here for that.
-      if (atomTransitionAngularVelocityRef.current !== 0) {
-        transitionSpinY.setFromAxisAngle(yAxis, delta * atomTransitionAngularVelocityRef.current);
-        rotationRef.current.target.premultiply(transitionSpinY).normalize();
+      // Dissolve/materialize's own spin — applied directly to both target and current quaternions
+      // so slerp never lags behind or flips across 180° during fast transitions. A subtle X-axis
+      // pitch accompaniment (0.14x) adds natural 3D depth as the atom turns.
+      const isTransitionSpinning = atomTransitionAngularVelocityRef.current !== 0;
+      if (isTransitionSpinning) {
+        const spinStep = Math.min(delta, 0.034) * atomTransitionAngularVelocityRef.current;
+        transitionSpinY.setFromAxisAngle(yAxis, spinStep);
+        transitionSpinX.setFromAxisAngle(xAxis, spinStep * 0.14);
+        rotationRef.current.target.premultiply(transitionSpinY).premultiply(transitionSpinX).normalize();
+        rotationRef.current.current.premultiply(transitionSpinY).premultiply(transitionSpinX).normalize();
       }
 
       rotationRef.current.current.slerp(
@@ -3116,7 +3150,7 @@ export default function App() {
         sceneFrameIntervalFor(
           atomsRef.current.length,
           motionPreference.reduced,
-          isDraggingStructure || hasDragSpin,
+          isDraggingStructure || hasDragSpin || isTransitionSpinning,
         )
       ) {
         frameCommitRef.current = now;
@@ -4843,6 +4877,82 @@ export default function App() {
     setWorkspaceIdCopyStatus(copied ? 'copied' : 'failed');
     workspaceIdCopyResetTimerRef.current = setTimeout(() => setWorkspaceIdCopyStatus('idle'), 1800);
   }, [currentWorkspaceId, noteInteraction]);
+  const handleGenerateDeviceToken = useCallback(async () => {
+    noteInteraction();
+    setDeviceTokenStatus('pending');
+    setDeviceTokenError('');
+
+    try {
+      const payload = await createDesktopDeviceToken();
+      if (!payload?.ok || !payload?.token) {
+        throw new Error(payload?.error ?? text.desktopConnectError);
+      }
+
+      setDeviceTokenValue(payload.token);
+      setDeviceTokenStatus('revealed');
+    } catch (error) {
+      setDeviceTokenStatus('failed');
+      setDeviceTokenError(
+        error instanceof Error && error.message ? error.message : text.desktopConnectError,
+      );
+    }
+  }, [noteInteraction, text.desktopConnectError]);
+  const handleRevokeDeviceTokens = useCallback(async () => {
+    noteInteraction();
+    setDeviceTokenStatus('pending');
+    setDeviceTokenError('');
+
+    try {
+      await revokeDesktopDeviceTokens();
+      setDeviceTokenValue('');
+      setDeviceTokenStatus('idle');
+    } catch (error) {
+      setDeviceTokenStatus('failed');
+      setDeviceTokenError(
+        error instanceof Error && error.message ? error.message : text.desktopConnectError,
+      );
+    }
+  }, [noteInteraction, text.desktopConnectError]);
+  // Same click-to-copy pattern as handleCopyWorkspaceId — kept separate rather than
+  // parameterizing that one, since this copies from React state (deviceTokenValue) instead of a
+  // prop, and the two controls have independent feedback timers.
+  const handleCopyDeviceToken = useCallback(async () => {
+    noteInteraction();
+    let copied = false;
+
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await Promise.race([
+          navigator.clipboard.writeText(deviceTokenValue),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('clipboard-write-timeout')), 800),
+          ),
+        ]);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = deviceTokenValue;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        copied = false;
+      }
+    }
+
+    clearTimeout(deviceTokenCopyResetTimerRef.current);
+    setDeviceTokenCopyStatus(copied ? 'copied' : 'failed');
+    deviceTokenCopyResetTimerRef.current = setTimeout(() => setDeviceTokenCopyStatus('idle'), 1800);
+  }, [deviceTokenValue, noteInteraction]);
   const renderSettingsPanel = () => (
     <div className="tool-drawer__settings">
       <p className="settings-panel__title">{text.settings}</p>
@@ -4986,6 +5096,102 @@ export default function App() {
             {workspaceClaimStatusText}
           </p>
         </div>
+
+        {workspaceAuthenticated ? (
+          <div className="settings-panel__links">
+            {deviceTokenStatus === 'revealed' && deviceTokenValue ? (
+              <>
+                <button
+                  type="button"
+                  className={`settings-workspace__copy is-block${deviceTokenCopyStatus !== 'idle' ? ` is-${deviceTokenCopyStatus}` : ''}`}
+                  onClick={handleCopyDeviceToken}
+                  title={deviceTokenCopyStatus === 'idle' ? text.workspaceIdCopyHint : undefined}
+                >
+                  <span className="settings-workspace__copy-value">{deviceTokenValue}</span>
+                  {deviceTokenCopyStatus === 'copied' ? (
+                    <svg
+                      className="settings-workspace__copy-icon"
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M4 10.5L8 14.5L16 5.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="settings-workspace__copy-icon"
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="7"
+                        y="7"
+                        width="10"
+                        height="10"
+                        rx="1.6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <path
+                        d="M4 13V4.6C4 4.27 4.27 4 4.6 4H13"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+                  <span
+                    className="settings-workspace__copy-feedback"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {deviceTokenCopyStatus === 'copied'
+                      ? text.workspaceIdCopied
+                      : deviceTokenCopyStatus === 'failed'
+                        ? text.workspaceIdCopyFailed
+                        : ''}
+                  </span>
+                </button>
+                <p className="settings-workspace__hint">{text.desktopConnectRevealHint}</p>
+              </>
+            ) : null}
+            <button
+              type="button"
+              className="settings-link"
+              disabled={deviceTokenStatus === 'pending'}
+              onClick={() => {
+                void handleGenerateDeviceToken();
+              }}
+            >
+              {deviceTokenStatus === 'pending'
+                ? text.desktopConnectPending
+                : deviceTokenValue
+                  ? text.desktopConnectRegenerateButton
+                  : text.desktopConnectGenerateButton}
+            </button>
+            <button
+              type="button"
+              className="settings-link"
+              disabled={deviceTokenStatus === 'pending'}
+              onClick={() => {
+                void handleRevokeDeviceTokens();
+              }}
+            >
+              {text.desktopConnectRevokeButton}
+            </button>
+            {deviceTokenStatus === 'failed' ? (
+              <p className="settings-workspace__hint is-error">{deviceTokenError}</p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="settings-panel__legal">
